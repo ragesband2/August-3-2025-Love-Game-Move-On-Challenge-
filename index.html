@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Game: Move On Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 105, 180, 0.2);
+            border-radius: 15px;
+        }
+        
+        .game-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff4081;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: white;
+            padding: 8px 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff4081;
+        }
+        
+        .game-area {
+            height: 500px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            border: 2px dashed #ff4081;
+        }
+        
+        .falling-item {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+        
+        .falling-item:hover {
+            transform: scale(1.1);
+        }
+        
+        .ex {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4);
+        }
+        
+        .third-party {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+        
+        .third-wheel {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #333;
+            box-shadow: 0 5px 15px rgba(168, 237, 234, 0.4);
+        }
+        
+        .rebound {
+            background: linear-gradient(135deg, #ffecd2, #fcb69f);
+            color: #333;
+            box-shadow: 0 5px 15px rgba(252, 182, 159, 0.4);
+        }
+        
+        .game-instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .instruction-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff4081;
+            margin-bottom: 10px;
+        }
+        
+        .instruction-text {
+            color: #555;
+            line-height: 1.5;
+        }
+        
+        .game-over-modal, .level-complete-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            transform: scale(0.8);
+            transition: transform 0.3s;
+        }
+        
+        .game-over-modal.active, .level-complete-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .game-over-modal.active .modal-content, 
+        .level-complete-modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .modal-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .game-over-modal .modal-title {
+            color: #ff416c;
+        }
+        
+        .level-complete-modal .modal-title {
+            color: #4facfe;
+        }
+        
+        .modal-message {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #555;
+        }
+        
+        .modal-button {
+            background: linear-gradient(135deg, #ff4081, #ff80ab);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 64, 129, 0.4);
+        }
+        
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            z-index: 50;
+        }
+        
+        .ai-feedback {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            font-weight: bold;
+            color: #ff4081;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 20;
+        }
+        
+        .ai-feedback.show {
+            opacity: 1;
+        }
+        
+        .life-heart {
+            color: #ff416c;
+            font-size: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                width: 95%;
+            }
+            
+            .game-title {
+                font-size: 20px;
+            }
+            
+            .game-area {
+                height: 400px;
+            }
+            
+            .falling-item {
+                width: 60px;
+                height: 60px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="sound-toggle" id="soundToggle">🔊</div>
+        
+        <div class="game-header">
+            <div class="game-title">Love Game: Move On Challenge</div>
+            <div class="game-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Level</span>
+                    <span class="stat-value" id="levelValue">1</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Lives</span>
+                    <span class="stat-value" id="livesValue">
+                        <span class="life-heart">❤️</span>
+                        <span class="life-heart">❤️</span>
+                        <span class="life-heart">❤️</span>
+                    </span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Score</span>
+                    <span class="stat-value" id="scoreValue">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="gameArea">
+            <div class="ai-feedback" id="aiFeedback"></div>
+        </div>
+        
+        <div class="game-instructions">
+            <div class="instruction-title">How to Play:</div>
+            <div class="instruction-text">
+                Click on <strong>Third Party</strong> items to move on from your ex (+10 points).<br>
+                Avoid clicking on <strong>Ex</strong> items (-1 life).<br>
+                <strong>Third Wheels</strong> and <strong>Rebounds</strong> give bonus points!
+            </div>
+        </div>
+        
+        <div class="game-over-modal" id="gameOverModal">
+            <div class="modal-content">
+                <div class="modal-title">Game Over!</div>
+                <div class="modal-message" id="gameOverMessage">Third party ex mo hindi ka pa nakakamove on ng mabilis tanga ka!</div>
+                <button class="modal-button" id="restartButton">Try Again</button>
+            </div>
+        </div>
+        
+        <div class="level-complete-modal" id="levelCompleteModal">
+            <div class="modal-content">
+                <div class="modal-title">Level Complete!</div>
+                <div class="modal-message" id="levelCompleteMessage">Congratulations! You've moved on to the next level.</div>
+                <button class="modal-button" id="nextLevelButton">Next Level</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let level = 1;
+        let lives = 3;
+        let score = 0;
+        let gameActive = true;
+        let soundEnabled = true;
+        let items = [];
+        let itemSpeed = 2;
+        let spawnRate = 1000; // milliseconds
+        let levelThreshold = 100; // points needed to complete level
+        
+        // DOM elements
+        const gameArea = document.getElementById('gameArea');
+        const levelValue = document.getElementById('levelValue');
+        const livesValue = document.getElementById('livesValue');
+        const scoreValue = document.getElementById('scoreValue');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const levelCompleteModal = document.getElementById('levelCompleteModal');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const levelCompleteMessage = document.getElementById('levelCompleteMessage');
+        const restartButton = document.getElementById('restartButton');
+        const nextLevelButton = document.getElementById('nextLevelButton');
+        const soundToggle = document.getElementById('soundToggle');
+        const aiFeedback = document.getElementById('aiFeedback');
+        
+        // Audio context for sound effects
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Sound effects
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        // Sound effects for different actions
+        function playExSound() {
+            playSound(150, 0.5, 'sawtooth');
+        }
+        
+        function playThirdPartySound() {
+            playSound(523.25, 0.3); // C5 note
+            setTimeout(() => playSound(659.25, 0.3), 100); // E5 note
+            setTimeout(() => playSound(783.99, 0.3), 200); // G5 note
+        }
+        
+        function playThirdWheelSound() {
+            playSound(440, 0.2); // A4 note
+            setTimeout(() => playSound(554.37, 0.2), 100); // C#5 note
+        }
+        
+        function playReboundSound() {
+            playSound(329.63, 0.2); // E4 note
+            setTimeout(() => playSound(493.88, 0.2), 150); // B4 note
+        }
+        
+        function playGameOverSound() {
+            playSound(220, 0.5, 'square');
+            setTimeout(() => playSound(110, 0.5, 'square'), 200);
+        }
+        
+        function playLevelCompleteSound() {
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(659.25, 0.2), 100); // E5
+            setTimeout(() => playSound(783.99, 0.2), 200); // G5
+            setTimeout(() => playSound(1046.50, 0.5), 300); // C6
+        }
+        
+        // AI Voice Feedback (simulated with text)
+        function showAIFeedback(message) {
+            aiFeedback.textContent = message;
+            aiFeedback.classList.add('show');
+            
+            // Hide after 2 seconds
+            setTimeout(() => {
+                aiFeedback.classList.remove('show');
+            }, 2000);
+        }
+        
+        // AI feedback messages
+        const aiMessages = {
+            exClicked: [
+                "Oops! That's your ex! Avoid clicking!",
+                "You clicked your ex! -1 life!",
+                "Don't look back! Move forward!",
+                "That's your ex! You're going backwards!"
+            ],
+            thirdPartyClicked: [
+                "Good job! You're moving on!",
+                "That's the spirit! Keep moving forward!",
+                "You're doing great! Stay positive!",
+                "Third party clicked! You're healing!"
+            ],
+            thirdWheelClicked: [
+                "Bonus! Third wheel spotted!",
+                "Nice catch! Extra points for you!",
+                "Third wheel bonus! Keep it up!",
+                "Bonus points! You're on a roll!"
+            ],
+            reboundClicked: [
+                "Rebound alert! Careful with your heart!",
+                "Rebound detected! Bonus points!",
+                "Rebound relationship! Be cautious!",
+                "Rebound bonus! Take it slow!"
+            ],
+            levelComplete: [
+                "Level complete! You're healing!",
+                "Congratulations! You're moving on!",
+                "Great job! Ready for the next challenge?",
+                "Level cleared! Your heart is healing!"
+            ],
+            gameOver: [
+                "Game over! Don't give up on love!",
+                "Your heart needs more time to heal!",
+                "Try again! Love will find its way!",
+                "Don't worry! Practice makes perfect!"
+            ]
+        };
+        
+        // Get random AI message
+        function getRandomAIMessage(type) {
+            const messages = aiMessages[type];
+            return messages[Math.floor(Math.random() * messages.length)];
+        }
+        
+        // Toggle sound
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+        
+        // Create falling item
+        function createItem() {
+            if (!gameActive) return;
+            
+            const item = document.createElement('div');
+            item.classList.add('falling-item');
+            
+            // Randomly determine item type based on level
+            const rand = Math.random();
+            let type;
+            
+            // As levels progress, increase chance of exes
+            if (level < 10) {
+                if (rand < 0.4) type = 'ex';
+                else if (rand < 0.7) type = 'third-party';
+                else if (rand < 0.85) type = 'third-wheel';
+                else type = 'rebound';
+            } else if (level < 30) {
+                if (rand < 0.5) type = 'ex';
+                else if (rand < 0.75) type = 'third-party';
+                else if (rand < 0.9) type = 'third-wheel';
+                else type = 'rebound';
+            } else if (level < 60) {
+                if (rand < 0.6) type = 'ex';
+                else if (rand < 0.8) type = 'third-party';
+                else if (rand < 0.9) type = 'third-wheel';
+                else type = 'rebound';
+            } else {
+                if (rand < 0.7) type = 'ex';
+                else if (rand < 0.85) type = 'third-party';
+                else if (rand < 0.95) type = 'third-wheel';
+                else type = 'rebound';
+            }
+            
+            item.classList.add(type);
+            
+            // Set item text
+            if (type === 'ex') item.textContent = 'EX';
+            else if (type === 'third-party') item.textContent = '3rd Party';
+            else if (type === 'third-wheel') item.textContent = '3rd Wheel';
+            else if (type === 'rebound') item.textContent = 'Rebound';
+            
+            // Random horizontal position
+            const gameAreaWidth = gameArea.offsetWidth;
+            const itemWidth = 80;
+            const maxLeft = gameAreaWidth - itemWidth;
+            const left = Math.floor(Math.random() * maxLeft);
+            
+            item.style.left = `${left}px`;
+            item.style.top = '-80px';
+            
+            // Add click event
+            item.addEventListener('click', () => handleItemClick(item, type));
+            
+            gameArea.appendChild(item);
+            items.push({
+                element: item,
+                type: type,
+                top: -80
+            });
+        }
+        
+        // Handle item click
+        function handleItemClick(item, type) {
+            if (!gameActive) return;
+            
+            // Remove from items array
+            const index = items.findIndex(i => i.element === item);
+            if (index !== -1) {
+                items.splice(index, 1);
+            }
+            
+            // Remove from DOM
+            item.remove();
+            
+            // Handle based on type
+            if (type === 'ex') {
+                lives--;
+                playExSound();
+                showAIFeedback(getRandomAIMessage('exClicked'));
+                updateLivesDisplay();
+                
+                if (lives <= 0) {
+                    gameOver();
+                }
+            } else if (type === 'third-party') {
+                score += 10;
+                playThirdPartySound();
+                showAIFeedback(getRandomAIMessage('thirdPartyClicked'));
+                updateScore();
+                
+                // Check if level complete
+                if (score >= level * levelThreshold) {
+                    levelComplete();
+                }
+            } else if (type === 'third-wheel') {
+                score += 5;
+                playThirdWheelSound();
+                showAIFeedback(getRandomAIMessage('thirdWheelClicked'));
+                updateScore();
+                
+                // Check if level complete
+                if (score >= level * levelThreshold) {
+                    levelComplete();
+                }
+            } else if (type === 'rebound') {
+                score += 7;
+                playReboundSound();
+                showAIFeedback(getRandomAIMessage('reboundClicked'));
+                updateScore();
+                
+                // Check if level complete
+                if (score >= level * levelThreshold) {
+                    levelComplete();
+                }
+            }
+        }
+        
+        // Update lives display
+        function updateLivesDisplay() {
+            let heartsHTML = '';
+            for (let i = 0; i < lives; i++) {
+                heartsHTML += '<span class="life-heart">❤️</span>';
+            }
+            livesValue.innerHTML = heartsHTML;
+        }
+        
+        // Update score display
+        function updateScore() {
+            scoreValue.textContent = score;
+        }
+        
+        // Update level display
+        function updateLevel() {
+            levelValue.textContent = level;
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            playGameOverSound();
+            
+            // Set game over message
+            const messages = [
+                "Third party ex mo hindi ka pa nakakamove on ng mabilis tanga ka!",
+                "Hindi ka pa nakakamove on sa ex mo! Tanga ka talaga!",
+                "Ex mo pa rin hanggang ngayon! Ang bagal mo makakamove on!",
+                "Game over! Hindi ka pa nakakamove on sa ex mo!"
+            ];
+            gameOverMessage.textContent = messages[Math.floor(Math.random() * messages.length)];
+            
+            // Show game over modal
+            gameOverModal.classList.add('active');
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            playLevelCompleteSound();
+            
+            // Set level complete message
+            const messages = [
+                `Level ${level} complete! You're moving on!`,
+                `Congratulations! You've completed level ${level}!`,
+                `Great job! You've moved on to level ${level + 1}!`,
+                `Level ${level} cleared! Your heart is healing!`
+            ];
+            levelCompleteMessage.textContent = messages[Math.floor(Math.random() * messages.length)];
+            
+            // Show level complete modal
+            levelCompleteModal.classList.add('active');
+        }
+        
+        // Restart game
+        restartButton.addEventListener('click', () => {
+            // Reset game state
+            level = 1;
+            lives = 3;
+            score = 0;
+            gameActive = true;
+            itemSpeed = 2;
+            spawnRate = 1000;
+            
+            // Clear all items
+            items.forEach(item => item.element.remove());
+            items = [];
+            
+            // Update displays
+            updateLevel();
+            updateLivesDisplay();
+            updateScore();
+            
+            // Hide modal
+            gameOverModal.classList.remove('active');
+            
+            // Restart game loop
+            gameLoop();
+            startSpawning();
+        });
+        
+        // Next level
+        nextLevelButton.addEventListener('click', () => {
+            // Increase level
+            level++;
+            
+            // Increase difficulty
+            itemSpeed += 0.5;
+            if (spawnRate > 300) {
+                spawnRate -= 50;
+            }
+            
+            // Reset game state for new level
+            gameActive = true;
+            
+            // Clear all items
+            items.forEach(item => item.element.remove());
+            items = [];
+            
+            // Update displays
+            updateLevel();
+            
+            // Hide modal
+            levelCompleteModal.classList.remove('active');
+            
+            // Continue game loop
+            gameLoop();
+            startSpawning();
+        });
+        
+        // Game loop - move items
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            // Move all items
+            items.forEach((item, index) => {
+                item.top += itemSpeed;
+                item.element.style.top = `${item.top}px`;
+                
+                // Remove if out of bounds
+                if (item.top > gameArea.offsetHeight) {
+                    item.element.remove();
+                    items.splice(index, 1);
+                }
+            });
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start spawning items
+        function startSpawning() {
+            if (!gameActive) return;
+            
+            createItem();
+            
+            // Schedule next spawn
+            setTimeout(() => {
+                startSpawning();
+            }, spawnRate);
+        }
+        
+        // Initialize game
+        function initGame() {
+            updateLevel();
+            updateLivesDisplay();
+            updateScore();
+            
+            // Start game loop
+            gameLoop();
+            
+            // Start spawning items after a short delay
+            setTimeout(() => {
+                startSpawning();
+            }, 1000);
+        }
+        
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
